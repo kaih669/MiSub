@@ -2,6 +2,7 @@ import { urlsToClashProxies } from '../../../utils/url-to-clash.js';
 import { normalizeUnifiedTemplateModel } from '../template-model.js';
 import { buildSingboxDnsConfig, DNS_PROXY_GROUP, SINGBOX_CN_RULE_SET } from '../safe-dns.js';
 import { getSingboxDnsRuleSet, pinRemoteRuleUrl } from '../builtin-rules-provider.js';
+import { SINGBOX_SNIFF_RULE } from '../sniffing-config.js';
 
 function sanitizeTag(value) {
     return String(value || '').trim() || 'Untitled';
@@ -20,6 +21,25 @@ function buildOutbound(proxy) {
     const server = proxy.server;
     const serverPort = parsePort(proxy.port);
     if (!serverPort) return null;
+
+    if (type === 'http' || type === 'https') {
+        const outbound = {
+            tag,
+            type: 'http',
+            server,
+            server_port: serverPort,
+            username: proxy.username || undefined,
+            password: proxy.password || undefined,
+        };
+        if (type === 'https' || proxy.tls || proxy.sni || proxy.servername) {
+            outbound.tls = {
+                enabled: true,
+                server_name: proxy.servername ?? proxy.sni ?? server,
+                insecure: proxy['skip-cert-verify'] === true || proxy.skipCertVerify === true,
+            };
+        }
+        return outbound;
+    }
 
     if (type === 'trojan') {
         return {
@@ -68,7 +88,6 @@ function buildOutbound(proxy) {
             server_port: serverPort,
             uuid: proxy.uuid || '',
             security: proxy.cipher || 'auto',
-            udp_relay_mode: proxy['udp-relay-mode'] || 'native',
             congestion_control: proxy['congestion-control'] || 'cubic',
             alter_id: Number.isFinite(Number(proxy.alterId)) ? Number(proxy.alterId) : 0,
         };
@@ -204,7 +223,7 @@ function buildOutbound(proxy) {
         const congestionControl =
             proxy['congestion-control'] || proxy['congestion-controller'] || proxy.congestion;
         if (congestionControl) outbound.congestion_control = congestionControl;
-        if (proxy['udp-relay-mode']) outbound.udp_relay_mode = proxy['udp-relay-mode'];
+        // sing-box TUIC schema has no udp_relay_mode field.
         if (proxy['udp-over-stream'] !== undefined)
             outbound.udp_over_stream = Boolean(proxy['udp-over-stream']);
         if (proxy['zero-rtt-handshake'] !== undefined || proxy['reduce-rtt'] !== undefined) {
@@ -321,7 +340,7 @@ function detectRuleSetFormat(url) {
     return raw.endsWith('.srs') ? 'binary' : 'source';
 }
 
-function buildRuleSets(rules) {
+function buildRuleSets(rules, { isChinaClient = false } = {}) {
     const remoteRuleSets = rules
         .filter(
             (rule) =>
@@ -331,7 +350,7 @@ function buildRuleSets(rules) {
             tag: sanitizeTag(`${rule.policy}_${rule.value}`),
             type: 'remote',
             format: detectRuleSetFormat(rule.value),
-            url: pinRemoteRuleUrl(rule.value),
+            url: pinRemoteRuleUrl(rule.value, { isChinaClient }),
             update_interval: '24h',
             download_detour: DNS_PROXY_GROUP,
         }));
@@ -385,11 +404,15 @@ export function renderSingboxFromTemplateModel(model, options = {}) {
     );
     const ruleSetObjects = [
         getSingboxDnsRuleSet(),
-        ...buildRuleSets(normalizedModel.rules).filter(
+        ...buildRuleSets(normalizedModel.rules, { isChinaClient: options.isChinaClient }).filter(
             (ruleSet) => ruleSet.tag !== SINGBOX_CN_RULE_SET
         ),
     ];
-    const routeRules = normalizedModel.rules.map(mapRuleToSingbox).filter(Boolean);
+    // 首条为域名嗅探：还原硬编码 IP 直连流量的真实域名后再进入模板分流规则
+    const routeRules = [
+        SINGBOX_SNIFF_RULE,
+        ...normalizedModel.rules.map(mapRuleToSingbox).filter(Boolean),
+    ];
     const defaultOutbound =
         normalizedModel.groups.find((group) => group.name !== DNS_PROXY_GROUP)?.name || 'DIRECT';
     const dnsConfig = buildSingboxDnsConfig(normalizedModel.settings?.customDnsOverride, {

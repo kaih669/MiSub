@@ -6,6 +6,21 @@ import {
 } from '../../functions/modules/subscription/builtin-clash-generator.js';
 
 describe('Clash 内置生成器', () => {
+    it('应将无认证 HTTP URL 转换为 Clash HTTP 代理', () => {
+        const parsed = yaml.load(generateProxiesOnly('http://192.0.2.10:9002#no-auth'));
+
+        expect(parsed.proxies).toHaveLength(1);
+        expect(parsed.proxies[0]).toMatchObject({
+            name: expect.stringContaining('no-auth'),
+            type: 'http',
+            server: '192.0.2.10',
+            port: 9002,
+            username: '',
+            password: '',
+            udp: false,
+        });
+    });
+
     it('应清理节点列表中的控制字符', () => {
         const nodeWithControl = 'ss://YWVzLTEyOC1nY206cGFzc3dvcmQ=@1.2.3.4:8388#Test\x00SS';
         const result = generateBuiltinClashConfig(nodeWithControl);
@@ -33,7 +48,9 @@ describe('Clash 内置生成器', () => {
         expect(parsed.dns.ipv6).toBe(false);
         expect(parsed.dns['enhanced-mode']).toBe('fake-ip');
         expect(parsed.dns['respect-rules']).toBe(true);
-        expect(parsed.dns.nameserver).toContain('udp://8.8.8.8:53#🌐 DNS 出口');
+        expect(parsed.dns.nameserver).toContain('https://8.8.8.8/dns-query#🌐 DNS 出口');
+        // 域名嗅探默认开启（还原硬编码 IP 直连流量的域名）
+        expect(parsed.sniffer?.enable).toBe(true);
         expect(parsed.dns['nameserver-policy']['geosite:cn']).toEqual([
             '223.5.5.5',
             '119.29.29.29',
@@ -156,10 +173,13 @@ describe('Clash 内置生成器', () => {
     });
 
     it('Stash UA 请求时应输出 #SUBSCRIBED 首行以启用自动更新', () => {
-        const result = generateBuiltinClashConfig('ss://YWVzLTEyOC1nY206cGFzcw==@1.2.3.4:8388#Test', {
-            userAgent: 'Stash/2.5.3',
-            managedConfigUrl: 'https://sub.example.com/api/sub?token=abc',
-        });
+        const result = generateBuiltinClashConfig(
+            'ss://YWVzLTEyOC1nY206cGFzcw==@1.2.3.4:8388#Test',
+            {
+                userAgent: 'Stash/2.5.3',
+                managedConfigUrl: 'https://sub.example.com/api/sub?token=abc',
+            }
+        );
 
         expect(result.startsWith('#SUBSCRIBED https://sub.example.com/api/sub?token=abc\n')).toBe(
             true
@@ -167,10 +187,13 @@ describe('Clash 内置生成器', () => {
     });
 
     it('普通 Clash UA 不应输出 #SUBSCRIBED 首行', () => {
-        const result = generateBuiltinClashConfig('ss://YWVzLTEyOC1nY206cGFzcw==@1.2.3.4:8388#Test', {
-            userAgent: 'ClashforWindows/0.20.39',
-            managedConfigUrl: 'https://sub.example.com/api/sub?token=abc',
-        });
+        const result = generateBuiltinClashConfig(
+            'ss://YWVzLTEyOC1nY206cGFzcw==@1.2.3.4:8388#Test',
+            {
+                userAgent: 'ClashforWindows/0.20.39',
+                managedConfigUrl: 'https://sub.example.com/api/sub?token=abc',
+            }
+        );
 
         expect(result.startsWith('#SUBSCRIBED')).toBe(false);
     });

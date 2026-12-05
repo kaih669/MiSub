@@ -33,15 +33,15 @@ External Management API 面向“外部系统受控接入”场景，用于让�
 
 ```json
 {
-  "externalApi": {
-    "enabled": true,
-    "tokens": [
-      {
-        "name": "default",
-        "token": "your-strong-random-token"
-      }
-    ]
-  }
+    "externalApi": {
+        "enabled": true,
+        "tokens": [
+            {
+                "name": "default",
+                "token": "your-strong-random-token"
+            }
+        ]
+    }
 }
 ```
 
@@ -70,8 +70,8 @@ Content-Type: application/json
 
 ```json
 {
-  "success": true,
-  "data": {}
+    "success": true,
+    "data": {}
 }
 ```
 
@@ -79,14 +79,14 @@ Content-Type: application/json
 
 ```json
 {
-  "success": true,
-  "data": [],
-  "meta": {
-    "page": 1,
-    "pageSize": 50,
-    "total": 2,
-    "requestId": "req_xxx"
-  }
+    "success": true,
+    "data": [],
+    "meta": {
+        "page": 1,
+        "pageSize": 50,
+        "total": 2,
+        "requestId": "req_xxx"
+    }
 }
 ```
 
@@ -94,11 +94,11 @@ Content-Type: application/json
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "unauthorized",
-    "message": "Invalid or missing bearer token"
-  }
+    "success": false,
+    "error": {
+        "code": "unauthorized",
+        "message": "Invalid or missing bearer token"
+    }
 }
 ```
 
@@ -120,24 +120,24 @@ Content-Type: application/json
 
 - `url` 不是 `http(s)`
 - `url` 必须匹配受支持的节点协议，如：
-  - `ss://`
-  - `ssr://`
-  - `vmess://`
-  - `vless://`
-  - `trojan://`
-  - `hysteria://`
-  - `hysteria2://`
-  - `hy://`
-  - `hy2://`
-  - `tuic://`
-  - `anytls://`
-  - `socks5://`
-  - `socks://`
-  - `snell://`
-  - `naive+https://`
-  - `naive+quic://`
-  - `naive+http://`
-  - `wireguard://`
+    - `ss://`
+    - `ssr://`
+    - `vmess://`
+    - `vless://`
+    - `trojan://`
+    - `hysteria://`
+    - `hysteria2://`
+    - `hy://`
+    - `hy2://`
+    - `tuic://`
+    - `anytls://`
+    - `socks5://`
+    - `socks://`
+    - `snell://`
+    - `naive+https://`
+    - `naive+quic://`
+    - `naive+http://`
+    - `wireguard://`
 
 不会返回任何远程订阅源。
 
@@ -216,27 +216,28 @@ Content-Type: application/json
 
 ```json
 {
-  "id": "sub_xxx",
-  "type": "subscription",
-  "name": "Airport A",
-  "url": "https://example.com/sub",
-  "enabled": true,
-  "group": "HK",
-  "tags": ["prod"],
-  "userAgent": "",
-  "proxy": "",
-  "nodeCount": 128,
-  "userInfo": {
-    "upload": 1024,
-    "download": 2048,
-    "total": 4096,
-    "expire": 1790000000
-  },
-  "lastError": "",
-  "lastUpdate": "2026-07-10T18:05:00.000Z",
-  "sortIndex": 1,
-  "createdAt": "2026-07-10T18:00:00.000Z",
-  "updatedAt": "2026-07-10T18:05:00.000Z"
+    "id": "sub_xxx",
+    "type": "subscription",
+    "name": "Airport A",
+    "url": "https://example.com/sub",
+    "enabled": true,
+    "autoUpdate": true,
+    "group": "HK",
+    "tags": ["prod"],
+    "userAgent": "",
+    "proxy": "",
+    "nodeCount": 128,
+    "userInfo": {
+        "upload": 1024,
+        "download": 2048,
+        "total": 4096,
+        "expire": 1790000000
+    },
+    "lastError": "",
+    "lastUpdate": "2026-07-10T18:05:00.000Z",
+    "sortIndex": 1,
+    "createdAt": "2026-07-10T18:00:00.000Z",
+    "updatedAt": "2026-07-10T18:05:00.000Z"
 }
 ```
 
@@ -244,18 +245,18 @@ Content-Type: application/json
 
 ```json
 {
-  "id": "node_xxx",
-  "type": "manual_node",
-  "name": "HK-01",
-  "url": "vless://...",
-  "protocol": "vless",
-  "enabled": true,
-  "group": "HK",
-  "tags": ["manual"],
-  "remarks": "",
-  "sortIndex": 2,
-  "createdAt": "2026-07-10T18:00:00.000Z",
-  "updatedAt": "2026-07-10T18:00:00.000Z"
+    "id": "node_xxx",
+    "type": "manual_node",
+    "name": "HK-01",
+    "url": "vless://...",
+    "protocol": "vless",
+    "enabled": true,
+    "group": "HK",
+    "tags": ["manual"],
+    "remarks": "",
+    "sortIndex": 2,
+    "createdAt": "2026-07-10T18:00:00.000Z",
+    "updatedAt": "2026-07-10T18:00:00.000Z"
 }
 ```
 
@@ -263,18 +264,18 @@ Content-Type: application/json
 
 ```json
 {
-  "id": "profile_xxx",
-  "name": "Main",
-  "description": "",
-  "enabled": true,
-  "isPublic": false,
-  "customId": "",
-  "subscriptionIds": ["sub_1"],
-  "manualNodeIds": ["node_1"],
-  "target": "clash",
-  "sortIndex": 1,
-  "createdAt": "2026-07-10T18:00:00.000Z",
-  "updatedAt": "2026-07-10T18:00:00.000Z"
+    "id": "profile_xxx",
+    "name": "Main",
+    "description": "",
+    "enabled": true,
+    "isPublic": false,
+    "customId": "",
+    "subscriptionIds": ["sub_1"],
+    "manualNodeIds": ["node_1"],
+    "target": "clash",
+    "sortIndex": 1,
+    "createdAt": "2026-07-10T18:00:00.000Z",
+    "updatedAt": "2026-07-10T18:00:00.000Z"
 }
 ```
 
@@ -289,12 +290,12 @@ Content-Type: application/json
 
 ```json
 {
-  "success": true,
-  "data": {
-    "deleted": true,
-    "id": "sub_xxx",
-    "removedFromProfiles": ["profile_1", "profile_2"]
-  }
+    "success": true,
+    "data": {
+        "deleted": true,
+        "id": "sub_xxx",
+        "removedFromProfiles": ["profile_1", "profile_2"]
+    }
 }
 ```
 
@@ -343,10 +344,14 @@ Content-Type: application/json
 批量刷新多个已存储远程订阅源，返回：
 
 - `results[]`
+- `skipped[]`：因 `autoUpdate=false` 被跳过的订阅（`id`、`name`、`reason`）
 - `summary.total`
 - `summary.succeeded`
 - `summary.failed`
+- `summary.skipped`
 - `summary.totalNodes`
+
+说明：批量刷新会跳过 `autoUpdate=false` 的机场订阅，避免激活窗口外的机场把节点数刷成 0；需要强制刷新单个订阅时使用 `POST /subscriptions/:id/refresh`。
 
 #### `POST /manual-nodes/validate`
 
@@ -375,11 +380,13 @@ Content-Type: application/json
 - `summary.totalSubscriptions`
 - `summary.refreshedSubscriptions`
 - `summary.failedSubscriptions`
+- `summary.skippedSubscriptions`
 - `summary.manualNodes`
 - `summary.totalNodes`
 
 其中：
 
+- `autoUpdate=false` 的订阅会计入 `skippedSubscriptions`，不会发起刷新
 - `manualNodes` 直接按当前引用数量统计
 - `totalNodes = 成功刷新的远程订阅节点总数 + 手动节点数量`
 - 失败的远程订阅也会把 `lastError` / `lastUpdate` 持久化回库

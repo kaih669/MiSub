@@ -56,7 +56,13 @@ export const useDataStore = defineStore('data', () => {
             subscriptions.value = cleanSubs;
             profiles.value = data.profiles || [];
             ruleTemplates.value = data.ruleTemplates || [];
-            settingsStore.setConfig({ ...DEFAULT_SETTINGS, ...data.config });
+            // capabilities 由服务端计算（是否绑定 D1、当前主存储），
+            // 只读，随 config 一起下发，供设置页判断持久化开关是否可用。
+            settingsStore.setConfig({
+                ...DEFAULT_SETTINGS,
+                ...data.config,
+                capabilities: data.capabilities || data.config?.capabilities || {},
+            });
 
             updateSnapshot();
             lastUpdated.value = new Date();
@@ -68,8 +74,10 @@ export const useDataStore = defineStore('data', () => {
         }
     }
 
+    let fetchDataPromise = null;
+
     async function fetchData(forceRefresh = false) {
-        if (isLoading.value) return false;
+        if (fetchDataPromise) return fetchDataPromise;
 
         // Effective Cache Check
         if (hasDataLoaded.value && !forceRefresh) return true;
@@ -82,28 +90,32 @@ export const useDataStore = defineStore('data', () => {
             }
         }
 
-        isLoading.value = true;
-        try {
-            const data = await api.get('/api/data');
+        fetchDataPromise = (async () => {
+            isLoading.value = true;
+            try {
+                const data = await api.get('/api/data');
 
-            if (data.error) {
-                throw new Error(data.error);
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                hydrateFromData(data); // Re-use hydration logic
+                pruneInvalidReferences(); // 数据拉取后执行自愈
+                clearDirty();
+                return true;
+            } catch (error) {
+                console.error('Failed to fetch data:', error);
+                showToast(t('store.fetchDataFailed', { message: error.message }), 'error');
+                // 不向调用方抛出：所有调用点都没有 try/catch，rejection 会冒泡成
+                // 全局 unhandledrejection，被 main.js 处理器再提示一次，
+                // 用户会看到两个「操作失败」弹窗。
+                return false;
+            } finally {
+                isLoading.value = false;
+                fetchDataPromise = null;
             }
-
-            hydrateFromData(data); // Re-use hydration logic
-            pruneInvalidReferences(); // 数据拉取后执行自愈
-            clearDirty();
-            return true;
-        } catch (error) {
-            console.error('Failed to fetch data:', error);
-            showToast(t('store.fetchDataFailed', { message: error.message }), 'error');
-            // 不向调用方抛出：所有调用点都没有 try/catch，rejection 会冒泡成
-            // 全局 unhandledrejection，被 main.js 处理器再提示一次，
-            // 用户会看到两个「操作失败」弹窗。
-            return false;
-        } finally {
-            isLoading.value = false;
-        }
+        })();
+        return fetchDataPromise;
     }
 
     async function saveData() {
@@ -120,7 +132,7 @@ export const useDataStore = defineStore('data', () => {
 
         try {
             const sanitizedSubs = subscriptions.value.map((sub) => {
-                const { isUpdating, ...rest } = sub;
+                const { isUpdating, nodeCacheUpdatedAt, nodeCacheCount, ...rest } = sub;
                 return rest;
             });
 
@@ -323,7 +335,28 @@ export const useDataStore = defineStore('data', () => {
     function removeProfile(id) {
         const index = profiles.value.findIndex((p) => p.id === id || p.customId === id);
         if (index !== -1) {
-            profiles.value.splice(index, 1);
+            const removed = profiles.value.splice(index, 1)[0];
+            removeProfileFromProfiles([removed.id, removed.customId].filter(Boolean));
+        }
+    }
+
+    function removeProfileFromProfiles(profileIds) {
+        const idsToRemove = Array.isArray(profileIds) ? new Set(profileIds) : new Set([profileIds]);
+        if (idsToRemove.size === 0) return;
+
+        let modified = false;
+        profiles.value.forEach((profile) => {
+            if (Array.isArray(profile.subProfiles) && profile.subProfiles.length > 0) {
+                const originalLength = profile.subProfiles.length;
+                profile.subProfiles = profile.subProfiles.filter((id) => !idsToRemove.has(id));
+                if (profile.subProfiles.length !== originalLength) {
+                    modified = true;
+                }
+            }
+        });
+
+        if (modified) {
+            profiles.value = [...profiles.value];
         }
     }
 
@@ -472,6 +505,7 @@ export const useDataStore = defineStore('data', () => {
         addProfile,
         overwriteProfiles,
         removeProfile,
+        removeProfileFromProfiles,
         removeManualNodeFromProfiles,
         removeSubscriptionFromProfiles,
         markDirty,

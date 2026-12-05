@@ -68,7 +68,7 @@ function parseRuleLine(line) {
     };
 }
 
-function parseAclRuleSetLine(line) {
+function parseAclRuleSetLine(line, { isChinaClient = false } = {}) {
     const raw = line.replace(/^ruleset=/i, '');
     const parts = raw.split(',').map((part) => part.trim());
     if (parts.length < 2) return null;
@@ -97,7 +97,8 @@ function parseAclRuleSetLine(line) {
 
     return {
         type: 'rule-set',
-        value: pinRemoteRuleUrl(source),
+        // 按请求方地理位置解析模板规则源下载链路（国内 gh-proxy 加速 / 国外直连）
+        value: pinRemoteRuleUrl(source, { isChinaClient }),
         policy,
         source: 'remote',
         extras: [],
@@ -162,6 +163,21 @@ function parseAclProxyGroupLine(line) {
     return { name, type, members, filters, options };
 }
 
+/**
+ * 解析链式代理声明。
+ * 语法：custom_chain_proxy=<落地组名>`<前置组名>[`<落地副本名前缀>]
+ * 前缀省略时默认为 "<落地组名> - "。
+ */
+function parseChainProxyLine(line) {
+    const raw = line.replace(/^\s*/, '').replace(/^custom_chain_proxy=/i, '');
+    const parts = raw.split('`');
+    const group = (parts[0] || '').trim();
+    const entry = (parts[1] || '').trim();
+    if (!group || !entry || group === entry) return null;
+    // 前缀不 trim：允许以空格结尾（如 "CHAIN: "），否则无法表达分隔符。
+    return { group, entry, prefix: parts.length > 2 ? parts[2] : '' };
+}
+
 export function parseIniTemplate(templateText, options = {}) {
     const sections = parseIniSections(templateText);
     const aclCustomLines = sections.get('custom') || [];
@@ -171,7 +187,11 @@ export function parseIniTemplate(templateText, options = {}) {
         .filter(Boolean);
     const parsedAclRules = aclCustomLines
         .filter((line) => /^ruleset=/i.test(line.trim()))
-        .map(parseAclRuleSetLine)
+        .map((line) => parseAclRuleSetLine(line, options))
+        .filter(Boolean);
+    const parsedChainProxy = aclCustomLines
+        .filter((line) => /^custom_chain_proxy=/i.test(line.trim()))
+        .map(parseChainProxyLine)
         .filter(Boolean);
 
     const groups = (sections.get('proxy group') || [])
@@ -204,5 +224,6 @@ export function parseIniTemplate(templateText, options = {}) {
             customDnsOverride: options.customDnsOverride || '',
             dnsMode: options.dnsMode || 'clean',
         },
+        extras: parsedChainProxy.length > 0 ? { chainProxy: parsedChainProxy } : {},
     });
 }

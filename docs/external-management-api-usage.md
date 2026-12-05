@@ -19,15 +19,15 @@
 
 ```json
 {
-  "externalApi": {
-    "enabled": true,
-    "tokens": [
-      {
-        "name": "default",
-        "token": "your-strong-random-token"
-      }
-    ]
-  }
+    "externalApi": {
+        "enabled": true,
+        "tokens": [
+            {
+                "name": "default",
+                "token": "your-strong-random-token"
+            }
+        ]
+    }
 }
 ```
 
@@ -35,11 +35,11 @@
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "forbidden",
-    "message": "External API is disabled"
-  }
+    "success": false,
+    "error": {
+        "code": "forbidden",
+        "message": "External API is disabled"
+    }
 }
 ```
 
@@ -47,11 +47,11 @@
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "unauthorized",
-    "message": "Invalid or missing bearer token"
-  }
+    "success": false,
+    "error": {
+        "code": "unauthorized",
+        "message": "Invalid or missing bearer token"
+    }
 }
 ```
 
@@ -96,14 +96,14 @@ curl -s \
 
 ```json
 {
-  "success": true,
-  "data": [],
-  "meta": {
-    "page": 1,
-    "pageSize": 50,
-    "total": 0,
-    "requestId": "req_xxx"
-  }
+    "success": true,
+    "data": [],
+    "meta": {
+        "page": 1,
+        "pageSize": 50,
+        "total": 0,
+        "requestId": "req_xxx"
+    }
 }
 ```
 
@@ -295,6 +295,8 @@ curl -s -X POST \
 
 - 外部后台手动触发批量同步
 - 周期任务对指定机场做刷新
+
+注意：`autoUpdate=false`（已禁用自动更新）的机场会被跳过，响应中的 `skipped[]` 与 `summary.skipped` 会列出它们；确实需要强制刷新某一个机场时，改用 `POST /subscriptions/:id/refresh`。
 
 ### 6.10 预览 profile
 
